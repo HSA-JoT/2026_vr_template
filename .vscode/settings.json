@@ -67,5 +67,5 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "MyCoolVRProject.slnx"
+    "dotnet.defaultSolution": "2026_vr_template.slnx"
 }
