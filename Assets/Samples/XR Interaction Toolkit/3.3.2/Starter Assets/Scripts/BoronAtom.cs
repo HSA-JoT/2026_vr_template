@@ -10,9 +10,9 @@ public class BoronLatticeGenerator : MonoBehaviour
     [Header("Structure Settings")]
     [Tooltip("Number of rhombohedral unit cells to tile along each axis (2x2x2 matches the multi-cluster view)")]
     public Vector3Int cellRepeats = new Vector3Int(2, 2, 2);
-    public float visualScale = 0.8f;
-    public float atomRadius = 0.22f;
-    public float bondRadius = 0.06f;
+    public float visualScale = 0.04f;
+    public float atomRadius = 0.012f;
+    public float bondRadius = 0.0035f;
 
     [Header("Bond Distance Threshold (in Angstroms)")]
     public float minBondAngstroms = 1.50f;
@@ -55,6 +55,17 @@ public class BoronLatticeGenerator : MonoBehaviour
         GenerateBoronStructure();
     }
 
+    // Automatically rebuilds the lattice in Edit mode when dimensions or colors change
+    void OnValidate()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.delayCall += () =>
+        {
+            if (this != null) GenerateBoronStructure();
+        };
+#endif
+    }
+
     public void GenerateBoronStructure()
     {
         // Clear previous objects
@@ -84,7 +95,7 @@ public class BoronLatticeGenerator : MonoBehaviour
         Material atomMat = CreateMaterial(boronColor);
         Material bondMat = CreateMaterial(bondColor);
 
-        // 1. Spawn Boron Atoms
+        // 1. Spawn Boron Atoms relative to this GameObject's Transform origin
         List<Vector3> scenePositions = new List<Vector3>(angstromPositions.Count);
         for (int i = 0; i < angstromPositions.Count; i++)
         {
@@ -101,7 +112,7 @@ public class BoronLatticeGenerator : MonoBehaviour
             atom.transform.localScale = Vector3.one * (atomRadius * 2f);
 
             if (atomPrefab == null)
-                atom.GetComponent<Renderer>().material = atomMat;
+                atom.GetComponent<Renderer>().sharedMaterial = atomMat;
         }
 
         // 2. Spawn Bonds between neighboring Boron atoms (both intra- and inter-icosahedral)
@@ -134,11 +145,11 @@ public class BoronLatticeGenerator : MonoBehaviour
 
         List<Vector3> points = new List<Vector3>();
 
-        for (int ix = 0; ix < cellRepeats.x; ix++)
+        for (int ix = 0; ix < Mathf.Max(1, cellRepeats.x); ix++)
         {
-            for (int iy = 0; iy < cellRepeats.y; iy++)
+            for (int iy = 0; iy < Mathf.Max(1, cellRepeats.y); iy++)
             {
-                for (int iz = 0; iz < cellRepeats.z; iz++)
+                for (int iz = 0; iz < Mathf.Max(1, cellRepeats.z); iz++)
                 {
                     Vector3 cellShift = new Vector3(ix, iy, iz);
                     foreach (Vector3 frac in alphaBoronFractional)
@@ -191,7 +202,7 @@ public class BoronLatticeGenerator : MonoBehaviour
         bond.transform.localScale = new Vector3(bondRadius * 2f, length * 0.5f, bondRadius * 2f);
 
         if (bondPrefab == null)
-            bond.GetComponent<Renderer>().material = mat;
+            bond.GetComponent<Renderer>().sharedMaterial = mat;
     }
 
     private Material CreateMaterial(Color color)

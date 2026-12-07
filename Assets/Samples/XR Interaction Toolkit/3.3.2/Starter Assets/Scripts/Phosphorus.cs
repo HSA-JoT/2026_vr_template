@@ -8,9 +8,9 @@ public class PhosphorusMoleculeGenerator : MonoBehaviour
 
     [Header("Molecule Dimensions")]
     [Tooltip("Distance from the center of the tetrahedron to each atom")]
-    public float moleculeRadius = 1.5f;
-    public float atomRadius = 0.42f;
-    public float bondRadius = 0.065f;
+    public float moleculeRadius = 0.12f;
+    public float atomRadius = 0.035f;
+    public float bondRadius = 0.006f;
 
     [Header("Colors & Material (Matching Image)")]
     public Color phosphorusColor = new Color(1.0f, 0.65f, 0.10f); // Golden orange
@@ -21,6 +21,17 @@ public class PhosphorusMoleculeGenerator : MonoBehaviour
     void Start()
     {
         GeneratePhosphorusP4();
+    }
+
+    // Automatically rebuilds the molecule in Edit mode when dimensions or colors change
+    void OnValidate()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.delayCall += () =>
+        {
+            if (this != null) GeneratePhosphorusP4();
+        };
+#endif
     }
 
     public void GeneratePhosphorusP4()
@@ -47,11 +58,11 @@ public class PhosphorusMoleculeGenerator : MonoBehaviour
         Material atomMat = CreateMaterial(phosphorusColor, 0.1f, atomSmoothness);
         Material bondMat = CreateMaterial(bondColor, bondMetallic, 0.7f);
 
-        // 1. Spawn the 4 Phosphorus Atoms
-        Vector3[] worldPositions = new Vector3[4];
+        // 1. Spawn the 4 Phosphorus Atoms relative to this GameObject's Transform origin
+        Vector3[] localPositions = new Vector3[4];
         for (int i = 0; i < 4; i++)
         {
-            worldPositions[i] = tetraVertices[i] * moleculeRadius;
+            localPositions[i] = tetraVertices[i] * moleculeRadius;
 
             GameObject atom = atomPrefab != null
                 ? Instantiate(atomPrefab, transform)
@@ -59,11 +70,11 @@ public class PhosphorusMoleculeGenerator : MonoBehaviour
 
             atom.name = $"Phosphorus_P{i + 1}";
             atom.transform.SetParent(transform, false);
-            atom.transform.localPosition = worldPositions[i];
+            atom.transform.localPosition = localPositions[i];
             atom.transform.localScale = Vector3.one * (atomRadius * 2f);
 
             if (atomPrefab == null)
-                atom.GetComponent<Renderer>().material = atomMat;
+                atom.GetComponent<Renderer>().sharedMaterial = atomMat;
         }
 
         // 2. Spawn all 6 Bonds (connect every pair of atoms in the tetrahedron)
@@ -71,7 +82,7 @@ public class PhosphorusMoleculeGenerator : MonoBehaviour
         {
             for (int j = i + 1; j < 4; j++)
             {
-                CreateBond(worldPositions[i], worldPositions[j], bondMat);
+                CreateBond(localPositions[i], localPositions[j], bondMat);
             }
         }
     }
@@ -91,7 +102,7 @@ public class PhosphorusMoleculeGenerator : MonoBehaviour
         bond.transform.localScale = new Vector3(bondRadius * 2f, length * 0.5f, bondRadius * 2f);
 
         if (bondPrefab == null)
-            bond.GetComponent<Renderer>().material = mat;
+            bond.GetComponent<Renderer>().sharedMaterial = mat;
     }
 
     private Material CreateMaterial(Color color, float metallic, float smoothness)
